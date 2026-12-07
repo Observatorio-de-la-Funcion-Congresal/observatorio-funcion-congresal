@@ -27,7 +27,7 @@
     <div 
       class="overflow-hidden transition-all duration-300 ease-out max-w-full"
     >
-      <div class="flex flex-col divide-y divide-gray-100" style="width: calc(100vw - 112px)">
+      <div class="flex flex-col divide-y divide-gray-100" style="width: calc(100vw - 112px); max-width: calc(80rem - 112px)">
         <div 
           v-for="bill in displayedBills" 
           :key="`${bill.id}`" 
