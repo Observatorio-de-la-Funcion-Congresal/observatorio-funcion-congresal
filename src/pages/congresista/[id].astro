@@ -40,16 +40,22 @@ interface Bill {
 interface Promise {
   title: string;
   year: number;
-  status: 'Competencia del Congreso' | 'Competencia del Ejecutivo' | 'Competencia del Gobierno Regional o Local';
+  status:
+    | "Competencia del Congreso"
+    | "Competencia del Ejecutivo"
+    | "Competencia del Gobierno Regional o Local";
 }
 
 interface Bills {
-  presented: number;
-  approved: number;
-  approval_rate: number;
-  as_author: number;
-  as_adherent: number;
-  list: Bill[];
+  id: string;
+  pley_id: string;
+  title: string;
+  status: 'Aprobado' | 'En comisión' | 'Archivado'| 'Publicado' | 'Retirado' | 'Remitido al Senado' | 'Presentado' | 'Dictamen o Acuerdo de Comisión' | 'Votación';
+  proponent: string;
+  author_id: number;
+  author_name: string;
+  presentation_date: string;
+  approved: boolean;
 }
 
 interface Motions {
@@ -87,7 +93,7 @@ interface Candidate {
   applyTo: string;
   biography: string;
   performance: Performance;
-  bills: Bills;
+  bills: Bills[];
   motions_detail: Motions;
   promises: Promises;
   additional_info: AdditionalInfo;
@@ -104,16 +110,24 @@ interface Party {
 export async function getStaticPaths() {
   const URL_DATA = import.meta.env.URL_DATA_V2;
   try {
-    const res = await fetch(`${URL_DATA}/candidate-complete.json`);
+    const res = await fetch(`${URL_DATA}/candidate.json`);
     const candidates: Candidate[] = await res.json();
-    return candidates.map((candidate) => {
-      candidate.additional_info.projects = candidate.projects;
-      return {
-        params: { id: String(candidate.id) },
-        props: { candidate },
-      };
-    });
-  } catch {
+
+    return await Promise.all(
+      candidates.map(async (candidate) => {
+        const resCandidate = await fetch(
+          `${URL_DATA}/candidates/${candidate.id}.json`,
+        );
+        const data: Candidate = await resCandidate.json();
+
+        return {
+          params: { id: String(candidate.id) },
+          props: { candidate: data },
+        };
+      }),
+    );
+  } catch (error) {
+    console.error("Error obteniendo congresistas:", error);
     return [];
   }
 }
@@ -133,7 +147,7 @@ try {
 
 <Layout
   title={`${candidate.name} — Observatorio de la Función Congresal`}
-  description={`Conoce el desempeño y trayectoria de ${candidate.name}, candidato/a a ${candidate.applyTo} del partido ${candidate.party}.`}
+  description={`Conoce el desempeño y trayectoria de ${candidate.name}, congresista del partido ${candidate.party}.`}
 >
   <CandidateHero
     name={candidate.name}
@@ -168,7 +182,11 @@ try {
 
           <!-- <CandidatePerformance performance={candidate.performance} /> -->
 
-          <CandidateBills client:load bills={candidate.bills} candidateName={candidate.name} />
+          <CandidateBills
+            client:load
+            bills={candidate.bills}
+            candidateName={candidate.name}
+          />
 
           <!-- <CandidateMotions client:load motions={candidate.motions_detail} candidateName={candidate.name} /> -->
 

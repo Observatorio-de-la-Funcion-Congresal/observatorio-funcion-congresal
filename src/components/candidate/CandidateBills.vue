@@ -8,7 +8,7 @@
     </div> 
 
     <!-- Summary row -->
-    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
+    <!-- <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
       <div class="bg-sky-blue-obs rounded-xl p-4 border border-light-blue-obs">
         <p class="text-sm text-primary-black-obs mb-1">Presentados</p>
         <p class="text-3xl font-bold text-primary-blue-obs">{{ bills.presented }}</p>
@@ -21,23 +21,23 @@
         <p class="text-sm text-primary-black-obs mb-1">Tasa de aprobación</p>
         <p class="text-3xl font-bold text-darken-yellow-obs">{{ bills.approval_rate }}%</p>
       </div>
-    </div>
+    </div> -->
 
     <!-- Bill list with accordion animation -->
     <div 
       class="overflow-hidden transition-all duration-300 ease-out max-w-full"
     >
-      <div class="flex flex-col divide-y divide-gray-100">
+      <div class="flex flex-col divide-y divide-gray-100" style="width: calc(100vw - 112px)">
         <div 
           v-for="bill in displayedBills" 
-          :key="`${bill.year}-${bill.title}`" 
+          :key="`${bill.id}`" 
           class="flex items-start justify-between py-3 gap-3 flex-col md:flex-row md:items-center"
         >
           <div class="min-w-0">
-            <p class="text-sm font-medium text-primary-black-obs md:truncate" :title="bill.title">
+            <p class="text-sm font-medium text-primary-black-obs truncate" :title="bill.title">
               {{ bill.title }}
             </p>
-            <p class="text-xs text-primary-gray-obs mt-0.5">{{ bill.year }}</p>
+            <!-- <p class="text-xs text-primary-gray-obs mt-0.5">{{ bill.year }}</p> -->
           </div>
           <span 
             :class="`text-xs font-medium px-3 py-1 rounded-full shrink-0 ${statusStyles[bill.status] ?? statusStyles['Archivado']}`"
@@ -49,7 +49,7 @@
     </div>
 
     <!-- Ver más button - inline style -->
-    <div v-if="bills.list.length > 10" class="mt-4">
+    <div v-if="bills.length > 10" class="mt-4">
       <button
         @click="showAll = !showAll"
         class="text-sm font-medium text-primary-blue-obs cursor-pointer underline border-b-2 border-primary-blue-obs py-1 px-0 hover:text-dark-blue-obs hover:border-dark-blue-obs transition-colors"
@@ -59,7 +59,7 @@
     </div>
 
     <!-- Author / Adherent cards -->
-    <div class="grid grid-cols-2 gap-3 mt-5">
+    <!-- <div class="grid grid-cols-2 gap-3 mt-5">
       <div class="bg-sky-blue-obs rounded-xl p-6 border border-light-blue-obs">
         <p class="text-sm text-dark-blue-obs mb-1 font-semibold">Como Autor</p>
         <p class="text-3xl font-bold text-dark-blue-obs font-inter">{{ bills.as_author }}</p>
@@ -74,7 +74,7 @@
           Proyectos de ley donde figura como co-autor
         </p>
       </div>
-    </div>
+    </div> -->
   </div>
 </template>
 
@@ -89,17 +89,20 @@ interface Bill {
 }
 
 interface Bills {
-  presented: number;
-  approved: number;
-  approval_rate: number;
-  as_author: number;
-  as_adherent: number;
-  list: Bill[];
+  id: string;
+  pley_id: string;
+  title: string;
+  status: 'Aprobado' | 'En comisión' | 'Archivado'| 'Publicado' | 'Retirado' | 'Remitido al Senado' | 'Presentado' | 'Dictamen o Acuerdo de Comisión' | 'Votación';
+  proponent: string;
+  author_id: number;
+  author_name: string;
+  presentation_date: string;
+  approved: boolean;
 }
 
 const props = withDefaults(
   defineProps<{
-    bills: Bills;
+    bills: Bills[];
     period?: string;
     candidateName?: string;
   }>(),
@@ -117,14 +120,14 @@ const statusStyles = {
 };
 
 const billsFormatted = computed(() =>
-  props.bills.list.map((bill) => ({
+  props.bills?.map((bill) => ({
     ...bill,
     status: `${bill.status.charAt(0).toUpperCase()}${bill.status.slice(1).toLowerCase()}` as Bill['status'],
   }))
 );
 
 const displayedBills = computed(() =>
-  showAll.value ? billsFormatted.value : billsFormatted.value.slice(0, 10)
+  showAll.value ? billsFormatted.value : billsFormatted.value?.slice(0, 10)
 );
 
 </script>
