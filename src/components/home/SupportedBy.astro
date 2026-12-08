@@ -1,0 +1,22 @@
+---
+import Container from '../ui/Container.astro';
+import OpenPeruLogoSrc from '../../assets/openperu-imagotipo-white.svg?url';
+
+---
+
+<section class="bg-sky-blue-obs py-20 text-center">
+  <Container>
+    <h3 class="text-2xl text-center font-bold text-gray-900 mb-10 mx-auto">Con el apoyo de:</h3>
+    <div class="flex flex-col gap-4 sm:flex-row sm:justify-center">
+      <a
+          target="_blank"
+          rel="noopener noreferrer"
+          href="https://www.openperu.org.pe"
+          aria-label="Open Perú"
+          class="inline-block self-start"
+        >
+          <img src={OpenPeruLogoSrc} alt="" class="h-20 w-auto" loading="lazy">
+        </a>
+    </div>
+  </Container>
+</section>

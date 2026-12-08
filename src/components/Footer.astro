@@ -2,9 +2,7 @@
 import Container from './ui/Container.astro';
 import LogoSrc from '../assets/logo-white.png?url';
 import fbIcon from '../assets/icons/fb_Icon.svg?raw';
-import lnIcon from '../assets/icons/ln_Icon.svg?raw';
 import inIcon from '../assets/icons/in_Icon.svg?raw';
-import { METHODOLOGY_URL } from '../constants';
 
 interface FooterLink {
   label: string;
@@ -12,11 +10,11 @@ interface FooterLink {
 }
 
 const contentLinks: FooterLink[] = [
-  { label: 'Sobre la bicameralidad', href: '/bicameralidad' },
-  /* { label: 'Conoce los partidos políticos', href: '/partidos' }, */
-  { label: 'Candidatos', href: '/candidatos' },
-  { label: 'Compara a tu candidato', href: '/compara' },
-  { label: 'Metodología', href: METHODOLOGY_URL },
+  { label: 'Sobre nosotros', href: '/sobre-nosotros' },
+  { label: 'Conoce los representantes', href: '/congresistas' },
+  { label: 'Conoce los partidos políticos', href: '/partidos' },
+  { label: 'Actividad del congreso', href: '/actividad-congreso' },
+  { label: 'Historial legislativo', href: '/congreso-2021-2026' },
 ];
 
 const socialLinks = [
@@ -41,8 +39,8 @@ const startWithSlash = (path: string) => path.startsWith('/');
           <p class="block mb-1">
             Plataforma de transparencia política que promueve la participación ciudadana informada en el proceso democrático peruano.
           </p>
-          <p class="block opacity-90">
-            Apoyo técnico de <a target="_blank" rel="noopener noreferrer" href="https://www.openperu.org.pe" class="hover:underline hover:opacity-100">Open Perú</a>
+          <p class="block mb-1">
+            Contacto: <a href="mailto:observatucongresope@gmail.com">observatucongresope@gmail.com</a>
           </p>
         </div>
         

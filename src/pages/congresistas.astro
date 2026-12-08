@@ -6,8 +6,13 @@ import CandidateCard from '../components/ui/CandidateCard.astro';
 import Select from '../components/ui/Input/Select.astro';
 import Input from '../components/ui/Input/Input.astro';
 import Button from '../components/ui/Button/Button.astro';
+import { HAS_CONGRESISTA_ACTIVITY_DATA } from '../constants';
+import Card from '../components/ui/Card/Card.astro';
+import diputadosIcon from '../assets/icons/deputy.svg?raw';
+import senadoIcon from '../assets/icons/senator.svg?raw';
+import partyStatIcon from '../assets/icons/party_stat.svg?raw';
 
-const URL_DATA = import.meta.env.URL_DATA;
+const URL_DATA = import.meta.env.URL_DATA_V2;
 const URL_CANDIDATE_PICTURE = import.meta.env.URL_CANDIDATE_PICTURE;
 
 const TEXT_PLACEHOLDER = 'Selecciono'
@@ -20,6 +25,8 @@ interface Candidate {
   party: string;
   partyId: number;
   attendance: number;
+  abstentions: number;
+  commissions_count: number;
   projects: number;
   applyTo: string;
   motions: number;
@@ -66,6 +73,17 @@ const regionOptions = regions.map((r) => ({ label: r.nombre_ubigeo, value: r.nom
 const applyToSelectOptions = applyToOptions.map((a) => ({ label: a, value: a }));
 
 const PAGE_SIZE = 9;
+
+const deputyCount = candidates.filter((c) => ['diputado', 'diputada'].includes(c.applyTo.toLowerCase())).length;
+const senatorCount = candidates.filter((c) => ['senador', 'senadora'].includes(c.applyTo.toLowerCase())).length;
+
+const headerStats = [
+  { count: candidates.length, label: 'Total' },
+  { icon: diputadosIcon, count: deputyCount, label: 'Diputados' },
+  { icon: senadoIcon, count: senatorCount, label: 'Senadores' },
+];
+
+
 ---
 
 <Layout
@@ -73,52 +91,72 @@ const PAGE_SIZE = 9;
   description="Conoce a tus candidatos, su desempeño y compromiso con el país."
 >
   <InternalPageHero
-    title="Candidatos"
+    title="Congresistas"
     subtitle="Conoce a tus candidatos, su desempeño y compromiso con el país"
   />
 
   <section class="py-10 bg-gray-50 min-h-[60vh]">
     <Container>
 
-      <!-- Search -->
-      <div class="mb-5">
-        <Input
-          type="search"
-          id="candidate-search"
-          name="candidate-search"
-          placeholder="Buscar por nombre"
-          class="w-full"
-          aria-label="Buscar candidato"
-        />
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-inter mb-8">
+        {headerStats.map((stat) => (
+          <Card roundedClass="rounded-2xl" class="p-6 flex items-center gap-4" padding={false}>
+            {
+              stat.icon && (
+                <div class="w-8 h-8 svg-full text-primary-blue-obs">
+                  <Fragment set:html={stat.icon} />
+                </div>
+              )
+            }
+            <div>
+              <p class="text-3xl font-bold text-primary-black-obs leading-none">{stat.count}</p>
+              <p class="text-sm text-primary-gray-obs mt-1">{stat.label}</p>
+            </div>
+          </Card>
+        ))}
       </div>
 
-      <!-- Filters -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <Select
-          id="filter-party"
-          name="filter-party"
-          placeholder={TEXT_PLACEHOLDER}
-          label="Partido"
-          options={partyOptions}
-          aria-label="Filtrar por partido"
-        />
-        <Select
-          id="filter-apply-to"
-          name="filter-apply-to"
-          placeholder={TEXT_PLACEHOLDER}
-          label="Postula a"
-          options={applyToSelectOptions}
-          aria-label="Filtrar por cargo al que postula"
-        />
-        <Select
-          id="filter-region"
-          name="filter-region"
-          placeholder={TEXT_PLACEHOLDER}
-          label="Región"
-          options={regionOptions}
-          aria-label="Filtrar por región"
-        />
-      </div>
+      <Card padding={false} class="p-6 mb-8">
+        <!-- Search -->
+        <div class="mb-5">
+          <Input
+            type="search"
+            id="candidate-search"
+            name="candidate-search"
+            placeholder="Buscar por nombre"
+            class="w-full"
+            aria-label="Buscar candidato"
+          />
+        </div>
+  
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Select
+            id="filter-party"
+            name="filter-party"
+            placeholder={TEXT_PLACEHOLDER}
+            label="Partido"
+            options={partyOptions}
+            aria-label="Filtrar por partido"
+          />
+          <Select
+            id="filter-apply-to"
+            name="filter-apply-to"
+            placeholder={TEXT_PLACEHOLDER}
+            label="Cargo"
+            options={applyToSelectOptions}
+            aria-label="Filtrar por cargo"
+          />
+          <Select
+            id="filter-region"
+            name="filter-region"
+            placeholder={TEXT_PLACEHOLDER}
+            label="Región"
+            options={regionOptions}
+            aria-label="Filtrar por región"
+          />
+        </div>
+      </Card>
 
       <!-- Empty state -->
       <p id="candidates-empty" class="hidden text-center text-primary-gray-obs py-12">
@@ -144,12 +182,15 @@ const PAGE_SIZE = 9;
               party={candidate.party}
               partyId={candidate.partyId}
               attendance={candidate.attendance}
+              abstentions={candidate.abstentions}
+              commissionsCount={candidate.commissions_count}
               motions={candidate.motions}
               projects={candidate.projects}
               applyTo={candidate.applyTo}
               pictureBase={URL_CANDIDATE_PICTURE}
               partyPicture={partyPictureMap.get(candidate.partyId)}
               partyPictureBase={URL_PARTY_PICTURE}
+              hasData={HAS_CONGRESISTA_ACTIVITY_DATA}
             />
           </div>
         ))}
@@ -254,6 +295,26 @@ const PAGE_SIZE = 9;
   partySelect?.addEventListener('change', applyFilters);
   applyToSelect?.addEventListener('change', applyFilters);
   regionSelect?.addEventListener('change', applyFilters);
+
+  // Prefill filters from URL params (e.g. links from a party's "Ver lista de diputados/senadores")
+  function applySelectFromParam(select: HTMLSelectElement | null, value: string | null) {
+    if (!select || !value) return;
+    const optionIndex = Array.from(select.options).findIndex((opt) => opt.value === value);
+    if (optionIndex === -1) return;
+
+    select.selectedIndex = optionIndex;
+    select.setAttribute('data-selected', 'true');
+
+    const wrapper = select.closest('[data-select-wrapper]');
+    const popoverOptions = wrapper?.querySelectorAll('[data-select-option]');
+    popoverOptions?.[optionIndex - 1]?.setAttribute('aria-selected', 'true');
+    wrapper?.querySelector('[data-select-clear]')?.removeAttribute('hidden');
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  applySelectFromParam(partySelect, urlParams.get('party'));
+  applySelectFromParam(applyToSelect, urlParams.get('cargo'));
+  applyFilters();
 
   loadMoreBtn?.addEventListener('click', () => {
     const items = getAllItems();
